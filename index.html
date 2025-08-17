@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SabIA - Inteligência Artificial no Dia a Dia</title>
+  <link rel="icon" href="https://favicon.io/favicon-generator/?t=S&ff=Sans-serif&fc=%23ffffff&b=%23ffb300" />
+
+  <!-- FullCalendar CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --amarelo: #fdd835;
+      --rosa: #ec407a;
+      --branco: #ffffff;
+      --preto: #1c1c1c;
+      --cinza: #f5f5f5;
+      --fonte: 'Segoe UI', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--fonte);
+      background: linear-gradient(to right, var(--amarelo), var(--rosa));
+      color: var(--preto);
+      overflow-x: hidden;
+    }
+
+    /* HEADER */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1200;
+      background: var(--branco);
+      padding: 0.8rem 2rem;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .logo { display: flex; align-items: center; gap: 0.8rem; }
+    .logo img { height: 56px; width: auto; border-radius: 8px; }
+    .sabia { font-size: 1.6rem; color: var(--rosa); font-weight: 800; letter-spacing: 1px; }
+
+    nav ul { list-style: none; display: flex; gap: 1rem; align-items: center; }
+    nav a { text-decoration: none; font-weight: 600; color: var(--preto); padding: 6px 8px; position: relative; }
+    nav a::after { content: ''; position: absolute; left: 0; bottom: -6px; width: 0; height: 2px; background: var(--rosa); transition: width .25s; }
+    nav a:hover::after { width: 100%; }
+
+    /* SECTIONS */
+    section { padding: 5rem 2rem; max-width: 1200px; margin: 100px auto 3rem; background-color: var(--cinza); border-radius: 15px; animation: fadeInUp 0.9s ease-in-out both; scroll-margin-top: 140px; }
+    h2 { font-size: 2.2rem; margin-bottom: 1rem; background: linear-gradient(90deg,var(--rosa),var(--amarelo)); background-clip: text; color: transparent; }
+    p { font-size: 1.05rem; line-height: 1.7; color: #333; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); gap: 1.6rem; margin-top: 1.5rem; }
+    .card { background: var(--branco); padding: 1.6rem; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); transition: transform .25s, box-shadow .25s; }
+    .card:hover { transform: translateY(-8px); box-shadow: 0 14px 36px rgba(0,0,0,0.12); }
+
+    footer { text-align: center; padding: 2rem; background: var(--branco); color: var(--preto); font-weight: 600; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 900px) {
+      .header-content { padding: 0 12px; }
+      .logo img { height: 46px; }
+      section { margin-top: 80px; padding: 3rem 1rem; }
+    }
+
+    /* --- MINI CALENDAR WIDGET --- */
+    .mini-widget {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 280px;
+      max-width: calc(100% - 40px);
+      background: var(--branco);
+      border-radius: 12px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.18);
+      z-index: 1300;
+      overflow: hidden;
+    }
+    .mini-widget .mini-header { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid #eee; }
+    .mini-widget .mini-header strong { color: var(--preto); }
+    .mini-widget .mini-header button { background: var(--rosa); color: #fff; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+    #mini-calendar { padding: 8px; }
+
+    /* --- MODAL (CALENDÁRIO COMPLETO) --- */
+    #calendar-modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.5); z-index: 1400; }
+    #calendar-modal.open { display: flex; }
+    .modal-content { width: 96%; max-width: 1100px; background: var(--branco); border-radius: 12px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+    .modal-header { display:flex; justify-content:space-between; align-items:center; gap: 1rem; margin-bottom: 12px; }
+    .modal-header h3 { margin:0; font-size:1.2rem; }
+    .modal-close { background: transparent; border: none; font-size: 1.1rem; cursor: pointer; }
+
+    /* make FullCalendar fit nicely inside cards */
+    .fc { --fc-bg: transparent; }
+
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <!-- coloque a imagem sabIA.jpg na mesma pasta ou ajuste o caminho -->
+        <img src="/Assets/imagens/sabIA.jpg" alt="Logo SabIA">
+        <div class="sabia">SabIA</div>
+      </div>
+
+      <nav>
+        <ul>
+          <li><a href="#sobre">Sobre</a></li>
+          <li><a href="#projetos">Projetos</a></li>
+          <li><a href="#atividades">Atividades</a></li>
+          <li><a href="#curiosidades">Curiosidades</a></li>
+          <li><a href="#instagram">Instagram</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <section id="sobre" class="sobre">
+    <h2>Sobre o Projeto</h2>
+    <p>SabIA é uma iniciativa de 12 jovens e seu professor para explorar, compartilhar e discutir o papel da Inteligência Artificial no cotidiano. Buscamos mesclar tecnologia e criatividade em conteúdos acessíveis, educativos e visualmente impactantes.</p>
+  </section>
+
+  <section id="projetos">
+    <h2>Projetos</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Projeto Alpha</h3>
+        <p>Estudo de ferramentas de IA generativa aplicadas à educação e criação de conteúdo.</p>
+      </div>
+      <div class="card">
+        <h3>IA na Comunidade</h3>
+        <p>Oficinas para apresentar como a IA pode auxiliar pessoas no dia a dia: desde finanças até saúde.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="atividades">
+    <h2>O Que Fazemos</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Workshops</h3>
+        <p>Eventos práticos com demonstrações e dinâmicas usando ferramentas baseadas em IA.</p>
+      </div>
+      <div class="card">
+        <h3>Conteúdo Criativo</h3>
+        <p>Produzimos vídeos, reels, carrosséis e textos informativos para redes sociais.</p>
+      </div>
+      <div class="card">
+        <h3>Pesquisas Aplicadas</h3>
+        <p>Investigamos as oportunidades e riscos da IA no cotidiano das pessoas.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="curiosidades">
+    <h2>SabIA Quê?</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>IA no Cotidiano</h3>
+        <p>Sabia que a IA está presente quando você usa mapas, assistentes virtuais, filtros de rede social e até para recomendações de música?</p>
+      </div>
+      <div class="card">
+        <h3>Criações com IA</h3>
+        <p>Estamos desenvolvendo experimentos criativos com ferramentas de IA para gerar arte, música e textos. Em breve, novidades!</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="instagram" style="padding: 5rem 2rem; max-width: 1200px; margin: auto; background-color: var(--branco); margin-bottom: 3rem; border-radius: 15px; animation: fadeInUp 1s ease-in-out both;">
+    <h2>Nosso Instagram</h2>
+    <div class="card" style="text-align: center; padding: 2rem;">
+      <p>Siga nosso perfil para conteúdos semanais e bastidores do projeto:</p>
+      <p style="margin-top: 1rem;"><a href="https://www.instagram.com/sabiaprojetoanglo" target="_blank" style="color: var(--rosa); font-weight: bold; font-size: 1.1rem;">@sabiaprojetoanglo</a></p>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2025 SabIA — Um projeto criativo sobre IA e cotidiano.</p>
+  </footer>
+
+  <!-- MINI WIDGET (abrir/expandir) -->
+  <div class="mini-widget" aria-hidden="false">
+    <div class="mini-header">
+      <strong>Eventos</strong>
+      <div>
+        <button id="open-calendar-btn" title="Abrir calendário">Abrir</button>
+      </div>
+    </div>
+    <div id="mini-calendar"></div>
+  </div>
+
+  <!-- MODAL DO CALENDÁRIO COMPLETO -->
+  <div id="calendar-modal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Calendário de Eventos — SabIA</h3>
+        <div>
+          <button id="close-calendar-btn" class="modal-close" aria-label="Fechar">Fechar ✕</button>
+        </div>
+      </div>
+      <div id="full-calendar"></div>
+      <p style="font-size:0.9rem; color:#666; margin-top:10px;">Clique e arraste no calendário para criar um evento. Clique num evento para editar ou excluir. Modificações ficam salvas no seu navegador.</p>
+    </div>
+  </div>
+
+  <!-- FullCalendar JS (global bundle) -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+  <script>
+  // Calendários: mini (widget) + full (modal). As alterações são salvas no localStorage.
+  document.addEventListener('DOMContentLoaded', function(){
+    const STORAGE_KEY = 'sabia_events_v1';
+
+    function loadStored(){
+      try{ const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : [] }catch(e){ return []; }
+    }
+    function saveStored(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+    function normalizeStoredEvents(){
+      const raw = loadStored();
+      // guarantee id/title/start/end/allDay
+      return raw.map(ev => ({
+        id: ev.id || (Math.random().toString(36).substr(2,9)),
+        title: ev.title || 'Evento',
+        start: ev.start,
+        end: ev.end || null,
+        allDay: ev.allDay === undefined ? true : ev.allDay
+      }));
+    }
+
+    function persistFromCalendar(cal){
+      const events = cal.getEvents().map(e => ({
+        id: e.id,
+        title: e.title,
+        start: e.start ? e.start.toISOString() : null,
+        end: e.end ? e.end.toISOString() : null,
+        allDay: e.allDay
+      }));
+      saveStored(events);
+    }
+
+    function reloadAllFromStorage(){
+      const evs = normalizeStoredEvents();
+      [miniCalendar, fullCalendar].forEach(cal => {
+        // remove all
+        cal.getEvents().forEach(e => e.remove());
+        // add fresh
+        evs.forEach(ev => cal.addEvent(ev));
+      });
+    }
+
+    // --- MINI CALENDAR ---
+    const miniEl = document.getElementById('mini-calendar');
+    const miniCalendar = new FullCalendar.Calendar(miniEl, {
+      initialView: 'dayGridMonth',
+      headerToolbar: { left: '', center: 'title', right: '' },
+      height: 260,
+      locale: 'pt-br',
+      selectable: true,
+      editable: true,
+      events: normalizeStoredEvents(),
+      dateClick: function(info){
+        // abre modal e vai pra data clicada
+        openCalendarModal(info.dateStr);
+      },
+      eventClick: function(info){
+        // editar título (simples)
+        const newTitle = prompt('Editar título do evento:', info.event.title);
+        if(newTitle === null) return; // cancelou
+        if(newTitle.trim() === ''){ alert('Título não pode ser vazio'); return; }
+        info.event.setProp('title', newTitle);
+        persistFromCalendar(miniCalendar);
+        reloadAllFromStorage();
+      },
+      eventChange: function(info){ persistFromCalendar(miniCalendar); reloadAllFromStorage(); },
+      eventRemove: function(info){ persistFromCalendar(miniCalendar); reloadAllFromStorage(); }
+    });
+    miniCalendar.render();
+
+    // --- FULL CALENDAR (modal) ---
+    const fullEl = document.getElementById('full-calendar');
+    const fullCalendar = new FullCalendar.Calendar(fullEl, {
+      initialView: 'dayGridMonth',
+      headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' },
+      height: 'auto',
+      locale: 'pt-br',
+      selectable: true,
+      editable: true,
+      events: normalizeStoredEvents(),
+      select: function(info){
+        const title = prompt('Título do evento:');
+        if(title){
+          fullCalendar.addEvent({ title: title, start: info.startStr, end: info.endStr, allDay: info.allDay });
+          persistFromCalendar(fullCalendar);
+          reloadAllFromStorage();
+        }
+        fullCalendar.unselect();
+      },
+      eventClick: function(info){
+        if(confirm('Deseja excluir este evento?')){
+          info.event.remove();
+          persistFromCalendar(fullCalendar);
+          reloadAllFromStorage();
+          return;
+        }
+        const newTitle = prompt('Editar título do evento:', info.event.title);
+        if(newTitle && newTitle.trim() !== ''){
+          info.event.setProp('title', newTitle);
+          persistFromCalendar(fullCalendar);
+          reloadAllFromStorage();
+        }
+      },
+      eventChange: function(info){ persistFromCalendar(fullCalendar); reloadAllFromStorage(); }
+    });
+    fullCalendar.render();
+
+    // --- modal controls ---
+    const modal = document.getElementById('calendar-modal');
+    const openBtn = document.getElementById('open-calendar-btn');
+    const closeBtn = document.getElementById('close-calendar-btn');
+
+    function openCalendarModal(dateStr){
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden','false');
+      document.body.style.overflow = 'hidden';
+      if(dateStr) fullCalendar.gotoDate(dateStr);
+      // ensure fullCalendar redraw (sometimes needed)
+      setTimeout(function(){ fullCalendar.updateSize(); }, 50);
+    }
+    function closeCalendarModal(){
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden','true');
+      document.body.style.overflow = '';
+    }
+
+    openBtn.addEventListener('click', function(){ openCalendarModal(); });
+    closeBtn.addEventListener('click', function(){ closeCalendarModal(); });
+    modal.addEventListener('click', function(e){ if(e.target === modal) closeCalendarModal(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCalendarModal(); });
+
+    // Keep both calendars in sync if storage changes elsewhere
+    window.addEventListener('storage', function(){ reloadAllFromStorage(); });
+
+    // initial sync
+    reloadAllFromStorage();
+
+  });
+  </script>
+
+</body>
+</html>
